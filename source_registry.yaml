@@ -1,11 +1,12 @@
 # The only place source URLs and schedules are defined. Validated by backend/ingestion/registry.py.
 #
-# enabled: true is rejected unless robots_status is "allowed" or "none" and tos_status is
-# "allowed" or "api_only" (PRD section 18).
+# enabled: true is rejected unless robots_status is "allowed" or "none", and tos_status is
+# "allowed", "api_only", or "none_published" with an owner_approved date (PRD section 18).
 #   robots_status  allowed | disallowed | none (no robots.txt) | error | unreachable | unclear | unverified
 #   tos_status     allowed | restricted (needs permission) | manual_only (unclear) | api_only
-# The portal owner decided on 2026-12-22 that a site whose robots.txt permits crawling and that
-# publishes no terms counts as "allowed". Its source stays off until its connector is tested.
+#                  | none_published (looked, found none)
+#   owner_approved   when the project owner approved automating a source that publishes no terms
+# notes are for whoever maintains the portal; public_note is shown on the Sources page.
 # Schedules are cron expressions in Asia/Kolkata; null means the source is not updated or
 # has no confirmed cadence. stale_after_hours is the cadence plus slack.
 
@@ -22,6 +23,7 @@
   checked: 2026-12-22
   parser: empSc_notices_v1
   enabled: false
+  public_note: "The site's rules for automated visitors return an error, so we do not read it."
   notes: "robots.txt answers HTTP 500. Public without login. Only source with a structured last date. 61 recruitment notices over 3 pages in a stored copy. No terms link seen. Do not touch CandidateCentre or admit card pages."
 
 - id: mpsc_advertisements
@@ -33,11 +35,13 @@
   cadence: daily
   stale_after_hours: 48
   robots_status: none
-  tos_status: allowed
+  tos_status: none_published
+  owner_approved: 2026-12-22
   checked: 2026-12-22
   parser: mpsc_advertisements_v1
-  enabled: false
-  notes: "No terms published; allowed by the owner's decision. 7 adverts, each a number, title and PDF link. No last date on the page; read it from the PDF or store NULL and needs_review. Other PDFs on this site list candidates: never ingest those."
+  enabled: true
+  public_note: "Most adverts are scanned, so a new one may appear before its closing date has been read."
+  notes: "Adverts only, each a number, title and PDF. Most PDFs are scans, so closing dates are read by eye into backend/seeds/advert_readings.csv. Other PDFs on this site list candidates: never ingest those."
 
 - id: mssc_notices
   name: "Manipur State Selection Commission Notifications"
@@ -52,6 +56,7 @@
   checked: 2026-12-22
   parser: mssc_notices_v1
   enabled: false
+  public_note: "The Commission asks for permission before its content is reproduced."
   notes: "45 results over 3 pages. No last date field. Ingest Advertisements only, never Results. Needs the Commission's permission."
 
 - id: eseba_vacancies
@@ -67,22 +72,25 @@
   checked: 2026-12-22
   parser: eseba_vacancies_v1
   enabled: false
+  public_note: "We found no public list of vacancies. Applying for vacancies needs a login."
   notes: "No public vacancy list found. This page had 2 general announcements, no vacancies. 'Application against Vacancy' is a citizen service behind login at https://esebamanipur.mn.gov.in/, which showed a maintenance notice. The old host eseba.manipur.gov.in was not verified."
 
 - id: darpan_projects
   name: "DARPAN Project List, Planning Department"
   module: projects
   url: "https://darpanmanipur.in/project/index"
-  format: csv_export
+  format: html_table
   schedule: "0 3 * * 1"
   cadence: weekly
   stale_after_hours: 216
   robots_status: allowed
-  tos_status: allowed
+  tos_status: none_published
+  owner_approved: 2026-12-22
   checked: 2026-12-22
   parser: darpan_projects_v1
-  enabled: false
-  notes: "No terms published; allowed by the owner's decision. Export per department without login; project codes repeat across projects, so key on the site's numeric id. CSV export works without login, per department."
+  enabled: true
+  public_note: "Amounts are shown as published. Some look like rupees entered as lakhs, so the largest are left out of totals."
+  notes: "The table is read 50 rows a page, about 230 requests or 10 minutes. The CSV export also works without login, per department, but leaves out the site id, and project codes repeat. Never read /project/report pages: they name officials."
 
 - id: darpan_project_updates
   name: "DARPAN Project Updates"
@@ -93,11 +101,12 @@
   cadence: weekly
   stale_after_hours: 216
   robots_status: allowed
-  tos_status: allowed
+  tos_status: none_published
+  owner_approved: 2026-12-22
   checked: 2026-12-22
   parser: darpan_project_updates_v1
-  enabled: false
-  notes: "No terms published; allowed by the owner's decision. 32,581 rows, 20 a page, no export seen. A full read is about 1,630 requests, or about 55 minutes at 1 request per 2 seconds. Read only new pages after the first load."
+  enabled: true
+  notes: "32,581 rows, 50 a page, no export. The first read is about 650 requests, or half an hour. Later runs stop a week before the newest update already held."
 
 - id: mgnrega_financial
   name: "MGNREGA Financial Performance, Manipur (legacy, to 30 June 2026)"
@@ -112,6 +121,7 @@
   checked: 2026-12-22
   parser: mgnrega_financial_v1
   enabled: false
+  public_note: "MGNREGA was replaced by VB-G RAM G on 1 July 2026."
   notes: "URL not opened; report path to be confirmed. Report URLs carry a Digest parameter, so they probably cannot be built by hand."
 
 - id: mgnrega_works
@@ -127,6 +137,7 @@
   checked: 2026-12-22
   parser: mgnrega_works_v1
   enabled: false
+  public_note: "MGNREGA was replaced by VB-G RAM G on 1 July 2026."
   notes: "URL not opened; report path to be confirmed."
 
 - id: mgnrega_employment
@@ -142,6 +153,7 @@
   checked: 2026-12-22
   parser: mgnrega_employment_v1
   enabled: false
+  public_note: "MGNREGA was replaced by VB-G RAM G on 1 July 2026."
   notes: "URL not opened; report path to be confirmed."
 
 - id: vbgramg_reports
@@ -157,6 +169,7 @@
   checked: 2026-12-22
   parser: vbgramg_reports_v1
   enabled: false
+  public_note: "The report site did not allow us to open it."
   notes: "robots.txt answers HTTP 401. A third-party guide says the page asks for a sum CAPTCHA. Do not work around it or the 401."
 
 - id: cm_dashboard_schemes
@@ -172,6 +185,7 @@
   checked: 2026-12-22
   parser: scheme_page_v1
   enabled: false
+  public_note: "The newest figures on the site are from 2022-23, so we use it for scheme names and descriptions."
   notes: "The TLS certificate chain could not be verified; never turn verification off. Newest figures shown are 2022-2023. Use as a pointer to scheme names, not for current values."
 
 - id: myscheme_manipur

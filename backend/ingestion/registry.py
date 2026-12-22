@@ -24,18 +24,20 @@ class SourceConfig(BaseModel):
     robots_status: Literal[
         "allowed", "disallowed", "none", "error", "unreachable", "unclear", "unverified"
     ]
-    tos_status: Literal["allowed", "restricted", "manual_only", "api_only"]
+    tos_status: Literal["allowed", "restricted", "manual_only", "api_only", "none_published"]
+    owner_approved: date | None = None
     checked: date | None
     parser: str
     enabled: bool
     notes: str = ""
+    public_note: str | None = None
 
     @model_validator(mode="after")
     def enabled_needs_clearance(self) -> "SourceConfig":
-        cleared = self.robots_status in ("allowed", "none") and self.tos_status in (
-            "allowed",
-            "api_only",
+        terms_cleared = self.tos_status in ("allowed", "api_only") or (
+            self.tos_status == "none_published" and self.owner_approved is not None
         )
+        cleared = self.robots_status in ("allowed", "none") and terms_cleared
         if self.enabled and not cleared:
             raise ValueError(f"{self.id}: enabled needs cleared robots_status and tos_status")
         return self

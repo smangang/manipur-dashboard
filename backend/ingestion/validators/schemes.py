@@ -22,6 +22,8 @@ def scheme_seed_schema(category_slugs: set[str], source_ids: set[str]) -> pa.Dat
             "source_url": pa.Column(str, pa.Check.str_matches(HTTPS)),
             "retrieved_on": pa.Column("datetime64[ns, UTC]", coerce=True),
             "review_note": optional_text,
+            # The date a person compared the row with its source.
+            "verified_on": pa.Column("datetime64[ns]", nullable=True, coerce=True),
         },
         strict=True,
     )

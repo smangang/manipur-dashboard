@@ -2,6 +2,7 @@
 
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime
 from urllib.parse import urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
@@ -13,6 +14,9 @@ from ingestion.contract import RawDocument
 from ingestion.registry import SourceConfig
 
 MAX_REDIRECTS = 5
+MAX_ATTACHMENTS = 40
+MAX_PAGES = 2000
+RETRY_WAITS = (30, 120)  # Seconds to back off when a site is briefly unavailable.
 
 
 class FetchNotAllowed(Exception):
@@ -98,15 +102,7 @@ class PoliteClient:
         return parser
 
 
-def fetch_source(source: SourceConfig, client: PoliteClient | None = None) -> RawDocument:
-    """Fetch a source's registry URL. Refuses sources that are not enabled."""
-    if not source.enabled:
-        raise FetchNotAllowed(
-            f"{source.id} is disabled (robots_status={source.robots_status}, "
-            f"tos_status={source.tos_status})"
-        )
-    with client or PoliteClient() as http:
-        response = http.get(str(source.url))
+def _document(source: SourceConfig, response: httpx.Response) -> RawDocument:
     return RawDocument(
         source_id=source.id,
         url=str(response.url),
@@ -115,3 +111,75 @@ def fetch_source(source: SourceConfig, client: PoliteClient | None = None) -> Ra
         content_type=response.headers.get("content-type"),
         http_status=response.status_code,
     )
+
+
+def require_enabled(source: SourceConfig) -> None:
+    if not source.enabled:
+        raise FetchNotAllowed(
+            f"{source.id} is disabled (robots_status={source.robots_status}, "
+            f"tos_status={source.tos_status})"
+        )
+
+
+def fetch_url(source: SourceConfig, url: str, client: PoliteClient) -> RawDocument:
+    """Fetch another page of an enabled source. The source's clearance covers only its host."""
+    require_enabled(source)
+    if urlsplit(url).netloc != urlsplit(str(source.url)).netloc:
+        raise FetchNotAllowed(f"{url} is not on the host cleared for {source.id}")
+    return _document(source, client.get(url))
+
+
+def _fetch_page(
+    source: SourceConfig, url: str, client: PoliteClient, sleep: Callable[[float], None]
+) -> RawDocument:
+    """One page of a long table. A brief outage must not waste the pages already read."""
+    for wait in (*RETRY_WAITS, None):
+        try:
+            page = fetch_url(source, url, client)
+            if page.http_status == 200:
+                return page
+            problem = f"HTTP {page.http_status}"
+            retry = page.http_status in (429, 500, 502, 503, 504)
+        except httpx.TransportError as exc:
+            problem, retry = type(exc).__name__, True
+        if wait is None or not retry:
+            raise httpx.HTTPError(f"{problem} from {url}")
+        sleep(wait)
+    raise AssertionError("unreachable")
+
+
+def fetch_paged(
+    source: SourceConfig,
+    page_url: Callable[[int], str],
+    page_count: Callable[[RawDocument], int],
+    is_last: Callable[[RawDocument], bool] = lambda _: False,
+    client: PoliteClient | None = None,
+    sleep: Callable[[float], None] = time.sleep,
+) -> RawDocument:
+    """Fetch a table page by page: the first page, with the others as its attachments."""
+    require_enabled(source)
+    with client or PoliteClient() as http:
+        pages = [_fetch_page(source, page_url(1), http, sleep)]
+        count = page_count(pages[0])
+        if count > MAX_PAGES:
+            raise ValueError(f"{count} pages; expected at most {MAX_PAGES}")
+        while len(pages) < count and not is_last(pages[-1]):
+            pages.append(_fetch_page(source, page_url(len(pages) + 1), http, sleep))
+    return replace(pages[0], attachments=tuple(pages[1:]))
+
+
+def fetch_source(
+    source: SourceConfig,
+    client: PoliteClient | None = None,
+    find_links: Callable[[RawDocument], list[str]] | None = None,
+) -> RawDocument:
+    """Fetch a source's registry URL, then any links find_links picks from it."""
+    require_enabled(source)
+    with client or PoliteClient() as http:
+        page = fetch_url(source, str(source.url), http)
+        if find_links is None or (page.http_status or 0) >= 400:
+            return page
+        links = list(dict.fromkeys(find_links(page)))
+        if len(links) > MAX_ATTACHMENTS:
+            raise ValueError(f"{len(links)} linked documents; expected at most {MAX_ATTACHMENTS}")
+        return replace(page, attachments=tuple(fetch_url(source, link, http) for link in links))

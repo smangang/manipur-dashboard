@@ -55,6 +55,8 @@ services:
   frontend:
     build: ./frontend
     env_file: .env
+    environment:
+      API_BASE_URL: http://api:8000  # Pages read the API from inside the network.
     ports: ["127.0.0.1:3000:3000"]
     depends_on:
       api: { condition: service_healthy }

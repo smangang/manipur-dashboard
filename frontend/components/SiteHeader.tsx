@@ -21,7 +21,7 @@ export function SiteHeader() {
         <nav aria-label="Main" className="mt-2 md:mt-0">
           <ul className="flex flex-wrap gap-x-5">
             {NAV.map(({ href, title }) => {
-              const current = pathname === href;
+              const current = pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
               return (
                 <li key={href}>
                   <Link

@@ -1,11 +1,12 @@
 from fastapi import FastAPI
 
 from app.config import get_settings
-from app.routers import meta
+from app.routers import jobs, meta, projects, schemes
 
 app = FastAPI(
     title="Manipur Public Awareness Portal API",
-    version="0.1.0",
+    version="0.3.0",
     description=get_settings().disclaimer_text,
 )
-app.include_router(meta.router, prefix="/api/v1")
+for module in (meta, schemes, jobs, projects):
+    app.include_router(module.router, prefix="/api/v1")
