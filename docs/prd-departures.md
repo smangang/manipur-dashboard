@@ -24,7 +24,7 @@ Milestone 4 follow-up: `/projects/{project_code}` and the "unique project_code c
 
 - Next.js 16 instead of 14. On 22 December 2026 `npm audit` reported critical vulnerabilities, including remote code execution, in 14.2.35, the newest 14 release. The fix it offered was version 16.
 - Staleness depends on each source's cadence instead of a fixed 2 days, which would always flag weekly and monthly sources.
-- The registry loader refuses to enable a source whose robots.txt or terms are not cleared. The owner decided on 22 December 2026 that a source with open crawling rules and no published terms may be automated; those carry `owner_approved`.
+- The registry loader refuses to enable a source whose robots.txt or terms are not cleared. The owner decided on 22 December 2026 that a source with open crawling rules and no published terms may be automated; those are DARPAN projects, DARPAN updates and MPSC adverts, recorded as `none_published` with an `owner_approved` date.
 - The PRD takes job details from advert PDFs. MPSC's are mostly scans with little or garbled text, so details come from `advert_readings.csv`, tied to the exact PDF. A closing date read by machine is marked `needs_review`.
 - Notices about results, interviews and candidate lists are skipped, and their PDFs are never fetched.
 - Runs from test files are marked `is_fixture`. They never load into core tables and never make a source look fresh.
