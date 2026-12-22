@@ -24,7 +24,9 @@ Milestone 4 follow-up: `/projects/{project_code}` and the "unique project_code c
 
 - Next.js 16 instead of 14. On 22 December 2026 `npm audit` reported critical vulnerabilities, including remote code execution, in 14.2.35, the newest 14 release. The fix it offered was version 16.
 - Staleness depends on each source's cadence instead of a fixed 2 days, which would always flag weekly and monthly sources.
-- The registry loader refuses to enable a source whose robots.txt or terms are not cleared.
+- The registry loader refuses to enable a source whose robots.txt or terms are not cleared. The owner decided on 22 December 2026 that a source with open crawling rules and no published terms may be automated; those carry `owner_approved`.
+- The PRD takes job details from advert PDFs. MPSC's are mostly scans with little or garbled text, so details come from `advert_readings.csv`, tied to the exact PDF. A closing date read by machine is marked `needs_review`.
+- Notices about results, interviews and candidate lists are skipped, and their PDFs are never fetched.
 - Runs from test files are marked `is_fixture`. They never load into core tables and never make a source look fresh.
 
 ## Added
@@ -32,11 +34,15 @@ Milestone 4 follow-up: `/projects/{project_code}` and the "unique project_code c
 - Every core table has all the provenance columns that section 7 asks for.
 - `core.jobs.needs_review`, which section 8.2 refers to.
 - `raw.source_documents.run_id`, to tie each snapshot to its run.
+- `core.schemes.review_note`, shown to readers as "Still to be checked", and `ops.link_status` for the link monitor.
 - Scheme `status` defaults to `unknown` instead of `active`.
 
 ## Not built yet
 
-- SQLAlchemy models, Pydantic response schemas and `lib/api.ts` come with the endpoints that use them.
+- The e-Seba connector: no public vacancy list was found to read.
+- The MPSC online notices parser has only been tested on a synthetic page, because that site may not be fetched. Compare it with the real page before enabling the source.
+- CSV export, Redis caching and scheduled runs. "What changed this week" on the home page.
+- SQLAlchemy models: the endpoints use plain SQL with Pydantic response schemas.
 - S3 and MinIO storage: setting either one fails with an error.
 - Recharts, Metabase, the ops scripts and the reverse proxy belong to later milestones.
 - `PRD.md` is not in the repository yet.

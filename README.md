@@ -4,7 +4,7 @@ An independent, read-only portal that brings together official public informatio
 
 This portal is not affiliated with the Government of Manipur. Data is compiled from publicly available official sources. Verify with the original source before acting.
 
-**Status:** Milestone 1 (foundations). The database, seed data, ingestion command, API and site shell run. The pages do not show data yet, and every source is switched off until its robots.txt and terms are cleared.
+**Status:** Milestone 2 (jobs and schemes). The site shows 60 schemes, none yet verified by a person, and the recruitment adverts of the Manipur Public Service Commission. MGNREGA and projects come next. Every other source is switched off; `source_registry.yaml` says why.
 
 ## Run it
 
@@ -18,14 +18,28 @@ docker compose up --build
 
 The `migrate` service applies migrations and loads the seed data on every start.
 
-Record one ingestion run from the synthetic test page, without touching the network:
+Load the current job adverts from the official site. Run it daily to stay up to date; nothing schedules it yet:
+
+```sh
+docker compose exec api python -m ingestion.run --source mpsc_advertisements
+```
+
+Try the other jobs parser on a synthetic page, without touching the network:
 
 ```sh
 docker compose exec api python -m ingestion.run --source empSc_notices \
   --fixture tests/fixtures/empSc_notices/notices.html
 ```
 
-The run is recorded as `partial` because the parser arrives in Milestone 2. Without `--fixture`, a disabled source records a `failed` run and fetches nothing.
+Rows from a fixture are checked but never loaded. Without `--fixture`, a disabled source records a `failed` run and fetches nothing.
+
+## Maintain the data
+
+**Verify a scheme.** Compare its row in `backend/seeds/schemes_seed.csv` with the source, correct it, and put the date in `verified_on`. The same file adds, edits and removes schemes. Changes load when the stack starts, or with `python -m ingestion.seed`.
+
+**Read a scanned advert.** Most adverts are scans. When a run reports `no closing date`, or a notice says its date was read automatically, open the PDF and add a row to `backend/seeds/advert_readings.csv`. `document_sha256` is the hash of that exact PDF (`sha256sum advert.pdf`, or `content_sha256` in `raw.source_documents`), so a replaced PDF needs a new reading. Then run the source again.
+
+**Watch scheme pages for changes.** `python -m ingestion.link_monitor` flags schemes whose official page changed. It reads enabled sources only, and no scheme source is enabled yet.
 
 ## Develop
 
@@ -59,6 +73,6 @@ npm run typecheck && npm run build
 
 ## Rules for sources
 
-- A source can be enabled only when `robots_status` is `allowed` or `none` and `tos_status` is `allowed` or `api_only`. The registry loader rejects anything else.
+- A source can be enabled only when `robots_status` is `allowed` or `none` and `tos_status` is `allowed` or `api_only`, or `none_published` with an `owner_approved` date. The registry loader rejects anything else.
 - The HTTP client checks robots.txt on every host, including redirects, and waits at least 2 seconds between requests to a host.
 - Never fetch beneficiary, student or applicant lists, or anything behind a login or CAPTCHA.

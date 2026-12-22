@@ -30,7 +30,11 @@ def read_scheme_seed(registry: dict[str, SourceConfig]) -> tuple[list[dict], lis
 
 
 def load_schemes(conn: Connection, registry: dict[str, SourceConfig]) -> int:
-    """Upsert categories and schemes. Rows a person has verified are left untouched."""
+    """Make the database match the seed files.
+
+    A row with a verified_on date loads as verified. A row verified in the database but not in
+    the seed is left untouched. Schemes removed from the seed are deleted.
+    """
     categories, schemes = read_scheme_seed(registry)
     conn.execute(
         text("""
@@ -46,12 +50,13 @@ def load_schemes(conn: Connection, registry: dict[str, SourceConfig]) -> int:
             INSERT INTO core.schemes AS s
               (scheme_name, slug, category_id, department, level, eligibility, benefits,
                documents_required, apply_url, official_page_url, status, source_id, source_url,
-               fetched_at, is_verified)
+               fetched_at, review_note, last_verified, is_verified)
             VALUES
               (:scheme_name, :slug,
                (SELECT id FROM core.scheme_categories WHERE slug = :category_slug),
                :department, :level, :eligibility, :benefits, :documents_required, :apply_url,
-               :official_page_url, :status, :source_id, :source_url, :retrieved_on, false)
+               :official_page_url, :status, :source_id, :source_url, :retrieved_on,
+               :review_note, :verified_on, CAST(:verified_on AS date) IS NOT NULL)
             ON CONFLICT (slug) DO UPDATE SET
               scheme_name = excluded.scheme_name, category_id = excluded.category_id,
               department = excluded.department, level = excluded.level,
@@ -59,9 +64,15 @@ def load_schemes(conn: Connection, registry: dict[str, SourceConfig]) -> int:
               documents_required = excluded.documents_required, apply_url = excluded.apply_url,
               official_page_url = excluded.official_page_url, status = excluded.status,
               source_id = excluded.source_id, source_url = excluded.source_url,
-              fetched_at = excluded.fetched_at, updated_at = now()
-            WHERE NOT s.is_verified
+              fetched_at = excluded.fetched_at, review_note = excluded.review_note,
+              last_verified = excluded.last_verified, is_verified = excluded.is_verified,
+              updated_at = now()
+            WHERE excluded.is_verified OR NOT s.is_verified
         """),
         schemes,
+    )
+    conn.execute(
+        text("DELETE FROM core.schemes WHERE NOT slug = ANY(:slugs)"),
+        {"slugs": [scheme["slug"] for scheme in schemes]},
     )
     return len(schemes)

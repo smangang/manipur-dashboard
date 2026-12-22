@@ -31,3 +31,9 @@ export const NAV = [
   ...MODULES.map(({ href, title }) => ({ href, title })),
   { href: "/sources", title: "Sources" },
 ];
+
+export const LEVELS: Record<string, string> = {
+  state: "State scheme",
+  central: "Central scheme",
+  both: "State and central scheme",
+};

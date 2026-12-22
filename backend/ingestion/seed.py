@@ -36,11 +36,15 @@ def sync_freshness(conn: Connection, registry: dict[str, SourceConfig]) -> None:
     )
 
 
+def seed(conn: Connection, registry: dict[str, SourceConfig]) -> int:
+    sync_freshness(conn, registry)
+    return load_schemes(conn, registry)
+
+
 def main() -> None:
     registry = load_registry()
     with get_engine().begin() as conn:
-        sync_freshness(conn, registry)
-        schemes = load_schemes(conn, registry)
+        schemes = seed(conn, registry)
     print(f"Seeded {len(registry)} sources and {schemes} schemes.")
 
 
