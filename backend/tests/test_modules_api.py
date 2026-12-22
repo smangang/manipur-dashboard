@@ -172,4 +172,6 @@ def test_sources_report_robots_and_terms(seeded):
     items = get("/meta/sources")["items"]
     assert len(items) == len(load_registry())
     assert all(i["robots_status"] and i["tos_status"] and i["url"] for i in items)
-    assert [i["id"] for i in items if i["enabled"]] == ["mpsc_advertisements"]
+    assert [i["id"] for i in items if i["enabled"]] == [
+        s.id for s in load_registry().values() if s.enabled
+    ]

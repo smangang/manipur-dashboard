@@ -4,10 +4,14 @@ from pydantic import ValidationError
 from ingestion.registry import SourceConfig, load_registry
 
 
-def test_only_the_approved_source_is_on():
+def test_only_the_approved_sources_are_on():
     registry = load_registry()
     assert len(registry) >= 8
-    assert [s.id for s in registry.values() if s.enabled] == ["mpsc_advertisements"]
+    assert [s.id for s in registry.values() if s.enabled] == [
+        "mpsc_advertisements",
+        "darpan_projects",
+        "darpan_project_updates",
+    ]
 
 
 @pytest.mark.parametrize(

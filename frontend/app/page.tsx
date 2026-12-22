@@ -3,7 +3,7 @@ import { type ModuleFreshness, list } from "@/lib/api";
 import { count, formatDate } from "@/lib/format";
 import { MODULES } from "@/lib/site";
 
-const NOUNS: Record<string, string> = { schemes: "scheme", jobs: "job notice" };
+const NOUNS: Record<string, string> = { schemes: "scheme", jobs: "job notice", projects: "project" };
 
 export default async function Home() {
   // The home page must stay useful when the API is down.
@@ -19,8 +19,8 @@ export default async function Home() {
         Official public information for Manipur, with a link to every source
       </h1>
       <p className="mt-4 max-w-prose">
-        An independent, read-only portal. This is an early version: schemes and jobs are here, and
-        the other sections are being built.
+        An independent, read-only portal. This is an early version: schemes, jobs and projects are
+        here, and the MGNREGA section is being built.
       </p>
       <ul className="mt-10 grid gap-x-10 gap-y-8 md:grid-cols-2">
         {MODULES.map(({ href, title, description }) => {

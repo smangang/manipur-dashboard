@@ -4,7 +4,7 @@ An independent, read-only portal that brings together official public informatio
 
 This portal is not affiliated with the Government of Manipur. Data is compiled from publicly available official sources. Verify with the original source before acting.
 
-**Status:** Milestone 2 (jobs and schemes). The site shows 60 schemes, none yet verified by a person, and the recruitment adverts of the Manipur Public Service Commission. MGNREGA and projects come next. Every other source is switched off; `source_registry.yaml` says why.
+**Status:** schemes, jobs and projects. The site shows 60 schemes, none yet verified by a person, the recruitment adverts of the Manipur Public Service Commission, and the projects on DARPAN, the state's project monitoring site. MGNREGA comes next. Every other source is switched off; `source_registry.yaml` says why.
 
 ## Run it
 
@@ -22,6 +22,13 @@ Load the current job adverts from the official site. Run it daily to stay up to 
 
 ```sh
 docker compose exec api python -m ingestion.run --source mpsc_advertisements
+```
+
+Load the projects, then their progress updates. Run both weekly. They read the site slowly on purpose: about 10 minutes for projects, and half an hour for the first read of updates. Later update runs take a minute or two:
+
+```sh
+docker compose exec api python -m ingestion.run --source darpan_projects
+docker compose exec api python -m ingestion.run --source darpan_project_updates
 ```
 
 Try the other jobs parser on a synthetic page, without touching the network:

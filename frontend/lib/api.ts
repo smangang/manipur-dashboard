@@ -1,6 +1,6 @@
 // Reads the portal API from the server. Pages never fetch official sites themselves.
 
-const BASE = `${process.env.API_BASE_URL || "http://localhost:8000"}/api/v1`;
+export const API_BASE = `${process.env.API_BASE_URL || "http://localhost:8000"}/api/v1`;
 
 export type RecordMeta = {
   source_id: string;
@@ -54,6 +54,48 @@ export type Job = {
   meta: RecordMeta;
 };
 
+export type Project = {
+  id: string;
+  project_code: string;
+  project_name: string;
+  department: string | null;
+  district: string | null;
+  sector: string | null;
+  amount_unit: string | null;
+  approved_project_cost: number | null;
+  fund_utilized: number | null;
+  utilisation_pct: number | null;
+  amounts_doubtful: boolean;
+  source_of_funding: string | null;
+  physical_progress: string | null;
+  financial_progress: string | null;
+  status: string | null;
+  financial_year: string | null;
+  project_start_date: string | null;
+  listed_on: string | null;
+  latest_update_date: string | null;
+  latest_progress: string | null;
+  meta: RecordMeta;
+};
+
+export type ProjectDetail = Project & {
+  updates: { approve_date: string | null; phase: string | null; progress_status: string | null }[];
+  same_code_count: number;
+};
+
+type ProjectTotals = {
+  project_count: number;
+  counted: number;
+  doubtful: number;
+  approved_project_cost: number | null;
+  fund_utilized: number | null;
+  utilisation_pct: number | null;
+};
+
+export type ProjectSummary = ProjectTotals & {
+  districts: (ProjectTotals & { district: string | null })[];
+};
+
 type Page<T, Facets> = {
   items: T[];
   total: number;
@@ -63,6 +105,17 @@ type Page<T, Facets> = {
 };
 export type SchemePage = Page<Scheme, { departments: string[] }>;
 export type JobPage = Page<Job, { departments: string[]; districts: string[] }>;
+
+export type ProjectPage = Page<
+  Project,
+  {
+    departments: string[];
+    districts: string[];
+    sectors: string[];
+    financial_years: string[];
+    sources_of_funding: string[];
+  }
+>;
 
 export type Source = {
   id: string;
@@ -100,7 +153,7 @@ export async function api<T>(
   const query = new URLSearchParams(
     Object.entries(params).filter((entry): entry is [string, string] => Boolean(entry[1])),
   );
-  const response = await fetch(`${BASE}${path}?${query}`, {
+  const response = await fetch(`${API_BASE}${path}?${query}`, {
     cache: "no-store",
     signal: AbortSignal.timeout(10_000),
   });

@@ -79,7 +79,7 @@
   name: "DARPAN Project List, Planning Department"
   module: projects
   url: "https://darpanmanipur.in/project/index"
-  format: csv_export
+  format: html_table
   schedule: "0 3 * * 1"
   cadence: weekly
   stale_after_hours: 216
@@ -88,9 +88,9 @@
   owner_approved: 2026-12-22
   checked: 2026-12-22
   parser: darpan_projects_v1
-  enabled: false
-  public_note: "Approved for automatic reading. It will be added with the Projects section."
-  notes: "Export per department without login; project codes repeat across projects, so key on the site's numeric id. CSV export works without login, per department."
+  enabled: true
+  public_note: "Amounts are shown as published. Some look like rupees entered as lakhs, so the largest are left out of totals."
+  notes: "The table is read 50 rows a page, about 230 requests or 10 minutes. The CSV export also works without login, per department, but leaves out the site id, and project codes repeat. Never read /project/report pages: they name officials."
 
 - id: darpan_project_updates
   name: "DARPAN Project Updates"
@@ -105,9 +105,8 @@
   owner_approved: 2026-12-22
   checked: 2026-12-22
   parser: darpan_project_updates_v1
-  enabled: false
-  public_note: "Approved for automatic reading. It will be added with the Projects section."
-  notes: "32,581 rows, 20 a page, no export seen. A full read is about 1,630 requests, or about 55 minutes at 1 request per 2 seconds. Read only new pages after the first load."
+  enabled: true
+  notes: "32,581 rows, 50 a page, no export. The first read is about 650 requests, or half an hour. Later runs stop a week before the newest update already held."
 
 - id: mgnrega_financial
   name: "MGNREGA Financial Performance, Manipur (legacy, to 30 June 2026)"

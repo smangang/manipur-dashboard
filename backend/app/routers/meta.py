@@ -113,6 +113,7 @@ def freshness() -> FreshnessReport:
                     FROM core.schemes
                     UNION ALL SELECT 'jobs', count(*), max(fetched_at) FROM core.jobs
                     UNION ALL SELECT 'projects', count(*), max(fetched_at) FROM core.projects
+                    WHERE is_listed
                     UNION ALL SELECT 'mgnrega', count(*), max(fetched_at) FROM (
                       SELECT fetched_at FROM core.mgnrega_financials
                       UNION ALL SELECT fetched_at FROM core.mgnrega_works
