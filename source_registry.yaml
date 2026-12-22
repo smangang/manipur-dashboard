@@ -3,8 +3,9 @@
 # enabled: true is rejected unless robots_status is "allowed" or "none" and tos_status is
 # "allowed" or "api_only" (PRD section 18).
 #   robots_status  allowed | disallowed | none (no robots.txt) | error | unreachable | unclear | unverified
-#   tos_status     allowed | restricted (needs permission) | manual_only (none published or unclear) | api_only
-#   decision_pending  robots.txt is open but no terms are published; the owner decides
+#   tos_status     allowed | restricted (needs permission) | manual_only (unclear) | api_only
+# The portal owner decided on 2026-12-22 that a site whose robots.txt permits crawling and that
+# publishes no terms counts as "allowed". Its source stays off until its connector is tested.
 # Schedules are cron expressions in Asia/Kolkata; null means the source is not updated or
 # has no confirmed cadence. stale_after_hours is the cadence plus slack.
 
@@ -32,12 +33,11 @@
   cadence: daily
   stale_after_hours: 48
   robots_status: none
-  tos_status: manual_only
-  decision_pending: true
+  tos_status: allowed
   checked: 2026-12-22
   parser: mpsc_advertisements_v1
   enabled: false
-  notes: "7 adverts, each a number, title and PDF link. No last date on the page; read it from the PDF or store NULL and needs_review. Other PDFs on this site list candidates: never ingest those."
+  notes: "No terms published; allowed by the owner's decision. 7 adverts, each a number, title and PDF link. No last date on the page; read it from the PDF or store NULL and needs_review. Other PDFs on this site list candidates: never ingest those."
 
 - id: mssc_notices
   name: "Manipur State Selection Commission Notifications"
@@ -78,12 +78,11 @@
   cadence: weekly
   stale_after_hours: 216
   robots_status: allowed
-  tos_status: manual_only
-  decision_pending: true
+  tos_status: allowed
   checked: 2026-12-22
   parser: darpan_projects_v1
   enabled: false
-  notes: "Export per department without login; project codes repeat across projects, so key on the site's numeric id. CSV export works without login, per department."
+  notes: "No terms published; allowed by the owner's decision. Export per department without login; project codes repeat across projects, so key on the site's numeric id. CSV export works without login, per department."
 
 - id: darpan_project_updates
   name: "DARPAN Project Updates"
@@ -94,12 +93,11 @@
   cadence: weekly
   stale_after_hours: 216
   robots_status: allowed
-  tos_status: manual_only
-  decision_pending: true
+  tos_status: allowed
   checked: 2026-12-22
   parser: darpan_project_updates_v1
   enabled: false
-  notes: "32,581 rows, 20 a page, no export seen. A full read is about 1,630 requests, or about 55 minutes at 1 request per 2 seconds. Read only new pages after the first load."
+  notes: "No terms published; allowed by the owner's decision. 32,581 rows, 20 a page, no export seen. A full read is about 1,630 requests, or about 55 minutes at 1 request per 2 seconds. Read only new pages after the first load."
 
 - id: mgnrega_financial
   name: "MGNREGA Financial Performance, Manipur (legacy, to 30 June 2026)"

@@ -25,7 +25,6 @@ class SourceConfig(BaseModel):
         "allowed", "disallowed", "none", "error", "unreachable", "unclear", "unverified"
     ]
     tos_status: Literal["allowed", "restricted", "manual_only", "api_only"]
-    decision_pending: bool = False
     checked: date | None
     parser: str
     enabled: bool

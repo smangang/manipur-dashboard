@@ -19,6 +19,7 @@ Milestone 4 follow-up: `/projects/{project_code}` and the "unique project_code c
 - `geo_mapping` has a required `boundary_version`, because constituencies may be redrawn.
 - Source URLs follow the source check of 22 December 2026, not the PRD's guesses.
 - The registry has 17 sources rather than 8 to 12: 12 checked sources and five sites that the scheme list cites.
+- DARPAN projects, DARPAN updates and MPSC adverts have `tos_status: allowed`. Their robots.txt permits crawling and they publish no terms; the owner decided on 22 December 2026 that this is enough.
 
 ## Changed for safety
 
