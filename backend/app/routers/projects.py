@@ -35,8 +35,8 @@ WHERE = f"""
 # Reports are free text. The status column often still says In-Progress after the last of them.
 LATEST_PROGRESS = """(
     SELECT u.progress_status FROM core.project_updates u
-    WHERE u.project_id = p.id AND u.approve_date = p.latest_update_date
-    ORDER BY u.source_record_id::bigint DESC LIMIT 1
+    WHERE u.project_id = p.id
+    ORDER BY u.approve_date DESC NULLS LAST, u.source_record_id::bigint DESC LIMIT 1
 ) AS latest_progress"""
 # Newest on the site first. Its ids are numbers that grow.
 ORDER = "ORDER BY listed_on DESC NULLS LAST, source_record_id::bigint DESC"

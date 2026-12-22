@@ -24,7 +24,7 @@ Load the current job adverts from the official site. Run it daily to stay up to 
 docker compose exec api python -m ingestion.run --source mpsc_advertisements
 ```
 
-Load the projects, then their progress updates. Run both weekly. They read the site slowly on purpose: about 10 minutes for projects, and half an hour for the first read of updates. Later update runs take a minute or two:
+Load the projects, then their progress updates. Run both weekly. They read the site slowly on purpose: about 10 minutes for projects, and half an hour for the first read of updates. Later update runs take under a minute:
 
 ```sh
 docker compose exec api python -m ingestion.run --source darpan_projects

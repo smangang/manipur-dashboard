@@ -277,6 +277,14 @@ def test_ongoing_projects_are_listed_by_default_newest_first(loaded):
     assert ids(get("/projects", page=2, page_size=2)) == ["102"]
 
 
+def test_an_undated_report_is_still_the_latest_if_it_is_the_only_one(loaded):
+    with loaded.begin() as conn:
+        rows = [{**row, "approve_date": None} for row in update_rows() if row["phase"] == "nil"]
+        darpan_project_updates.load(rows, conn)
+    item = get("/projects", q="pump b")["items"][0]
+    assert (item["latest_progress"], item["latest_update_date"]) == ("50%", None)
+
+
 def test_project_count_equals_the_unique_ids_loaded(loaded):
     with loaded.connect() as conn:
         unique = conn.execute(

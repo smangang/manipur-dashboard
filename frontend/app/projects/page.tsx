@@ -162,8 +162,10 @@ function ProjectCard({ project }: { project: Project }) {
         <Fact label="Department">{project.department ?? "Not stated"}</Fact>
         <Fact label="District">{project.district ?? "Not stated"}</Fact>
         <Fact label="Latest progress report">
-          {project.latest_update_date
-            ? `${project.latest_progress ?? "No status given"}, ${formatDate(project.latest_update_date)}`
+          {project.latest_progress || project.latest_update_date
+            ? `${project.latest_progress ?? "No status given"} (${
+                project.latest_update_date ? formatDate(project.latest_update_date) : "no date given"
+              })`
             : "None found"}
         </Fact>
         <Fact label="Approved cost">
@@ -207,8 +209,9 @@ export default async function Projects({ searchParams }: { searchParams: SearchP
       <h1 className="text-3xl font-semibold">Government projects</h1>
       <p className="mt-4 max-w-prose">
         Development projects listed on DARPAN, the state&apos;s project monitoring site: what was
-        approved, what has been spent and the latest progress report. DARPAN often still marks a
-        finished project as in progress, so check its latest report.
+        approved, what has been spent and the latest progress report. DARPAN still marks
+        many projects as in progress after a report says they are completed, so check the latest
+        report.
       </p>
       <Updated freshness={updated} />
       {!updated?.record_count ? (
