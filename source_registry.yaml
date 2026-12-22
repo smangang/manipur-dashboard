@@ -1,0 +1,265 @@
+# The only place source URLs and schedules are defined. Validated by backend/ingestion/registry.py.
+#
+# enabled: true is rejected unless robots_status is "allowed" or "none" and tos_status is
+# "allowed" or "api_only" (PRD section 18).
+#   robots_status  allowed | disallowed | none (no robots.txt) | error | unreachable | unclear | unverified
+#   tos_status     allowed | restricted (needs permission) | manual_only (unclear) | api_only
+# The portal owner decided on 2026-12-22 that a site whose robots.txt permits crawling and that
+# publishes no terms counts as "allowed". Its source stays off until its connector is tested.
+# Schedules are cron expressions in Asia/Kolkata; null means the source is not updated or
+# has no confirmed cadence. stale_after_hours is the cadence plus slack.
+
+- id: empSc_notices
+  name: "MPSC Online Notices (empsconline)"
+  module: jobs
+  url: "https://empsconline.gov.in/notice.aspx"
+  format: html_table
+  schedule: "0 6 * * *"
+  cadence: daily
+  stale_after_hours: 48
+  robots_status: error
+  tos_status: manual_only
+  checked: 2026-12-22
+  parser: empSc_notices_v1
+  enabled: false
+  notes: "robots.txt answers HTTP 500. Public without login. Only source with a structured last date. 61 recruitment notices over 3 pages in a stored copy. No terms link seen. Do not touch CandidateCentre or admit card pages."
+
+- id: mpsc_advertisements
+  name: "MPSC Recruitment Advertisements"
+  module: jobs
+  url: "https://mpscmanipur.gov.in/Recruitment_Advertisement.html"
+  format: html_list_with_pdf
+  schedule: "0 6 * * *"
+  cadence: daily
+  stale_after_hours: 48
+  robots_status: none
+  tos_status: allowed
+  checked: 2026-12-22
+  parser: mpsc_advertisements_v1
+  enabled: false
+  notes: "No terms published; allowed by the owner's decision. 7 adverts, each a number, title and PDF link. No last date on the page; read it from the PDF or store NULL and needs_review. Other PDFs on this site list candidates: never ingest those."
+
+- id: mssc_notices
+  name: "Manipur State Selection Commission Notifications"
+  module: jobs
+  url: "https://manipurssc.mn.gov.in/notifications"
+  format: html_table
+  schedule: "0 6 * * *"
+  cadence: daily
+  stale_after_hours: 48
+  robots_status: allowed
+  tos_status: restricted
+  checked: 2026-12-22
+  parser: mssc_notices_v1
+  enabled: false
+  notes: "45 results over 3 pages. No last date field. Ingest Advertisements only, never Results. Needs the Commission's permission."
+
+- id: eseba_vacancies
+  name: "e-Seba Notifications"
+  module: jobs
+  url: "https://esebadepartment.mn.gov.in/NotificationAdvertisement/Index"
+  format: html
+  schedule: "0 7 * * 1"
+  cadence: weekly
+  stale_after_hours: 216
+  robots_status: none
+  tos_status: manual_only
+  checked: 2026-12-22
+  parser: eseba_vacancies_v1
+  enabled: false
+  notes: "No public vacancy list found. This page had 2 general announcements, no vacancies. 'Application against Vacancy' is a citizen service behind login at https://esebamanipur.mn.gov.in/, which showed a maintenance notice. The old host eseba.manipur.gov.in was not verified."
+
+- id: darpan_projects
+  name: "DARPAN Project List, Planning Department"
+  module: projects
+  url: "https://darpanmanipur.in/project/index"
+  format: csv_export
+  schedule: "0 3 * * 1"
+  cadence: weekly
+  stale_after_hours: 216
+  robots_status: allowed
+  tos_status: allowed
+  checked: 2026-12-22
+  parser: darpan_projects_v1
+  enabled: false
+  notes: "No terms published; allowed by the owner's decision. Export per department without login; project codes repeat across projects, so key on the site's numeric id. CSV export works without login, per department."
+
+- id: darpan_project_updates
+  name: "DARPAN Project Updates"
+  module: projects
+  url: "https://darpanmanipur.in/projectupdate/index"
+  format: html_table
+  schedule: "0 4 * * 1"
+  cadence: weekly
+  stale_after_hours: 216
+  robots_status: allowed
+  tos_status: allowed
+  checked: 2026-12-22
+  parser: darpan_project_updates_v1
+  enabled: false
+  notes: "No terms published; allowed by the owner's decision. 32,581 rows, 20 a page, no export seen. A full read is about 1,630 requests, or about 55 minutes at 1 request per 2 seconds. Read only new pages after the first load."
+
+- id: mgnrega_financial
+  name: "MGNREGA Financial Performance, Manipur (legacy, to 30 June 2026)"
+  module: mgnrega
+  url: "https://nregastrep.nic.in/netnrega/homestciti.aspx?state_code=20&state_name=MANIPUR&lflag=eng&labels=labels"
+  format: html_table
+  schedule: null
+  cadence: null
+  stale_after_hours: null
+  robots_status: unreachable
+  tos_status: manual_only
+  checked: 2026-12-22
+  parser: mgnrega_financial_v1
+  enabled: false
+  notes: "URL not opened; report path to be confirmed. Report URLs carry a Digest parameter, so they probably cannot be built by hand."
+
+- id: mgnrega_works
+  name: "MGNREGA Works, Manipur (legacy, to 30 June 2026)"
+  module: mgnrega
+  url: "https://nregastrep.nic.in/netnrega/homestciti.aspx?state_code=20&state_name=MANIPUR&lflag=eng&labels=labels"
+  format: html_table
+  schedule: null
+  cadence: null
+  stale_after_hours: null
+  robots_status: unreachable
+  tos_status: manual_only
+  checked: 2026-12-22
+  parser: mgnrega_works_v1
+  enabled: false
+  notes: "URL not opened; report path to be confirmed."
+
+- id: mgnrega_employment
+  name: "MGNREGA Employment, Manipur (legacy, to 30 June 2026)"
+  module: mgnrega
+  url: "https://mnregaweb4.dord.gov.in/netnregarep/MISreport4.aspx"
+  format: html_table
+  schedule: null
+  cadence: null
+  stale_after_hours: null
+  robots_status: unreachable
+  tos_status: manual_only
+  checked: 2026-12-22
+  parser: mgnrega_employment_v1
+  enabled: false
+  notes: "URL not opened; report path to be confirmed."
+
+- id: vbgramg_reports
+  name: "VB-G RAM G MIS Reports (from 1 July 2026)"
+  module: mgnrega
+  url: "https://vbgramgrep.dord.gov.in/VBGRAMG/MISreport.aspx"
+  format: html_table
+  schedule: null
+  cadence: null
+  stale_after_hours: null
+  robots_status: error
+  tos_status: manual_only
+  checked: 2026-12-22
+  parser: vbgramg_reports_v1
+  enabled: false
+  notes: "robots.txt answers HTTP 401. A third-party guide says the page asks for a sum CAPTCHA. Do not work around it or the 401."
+
+- id: cm_dashboard_schemes
+  name: "CM Dashboard, CM Flagship Schemes"
+  module: schemes
+  url: "https://cmdashboard.mn.gov.in/departments/cm-flagships/"
+  format: html
+  schedule: "0 5 * * 1"
+  cadence: weekly
+  stale_after_hours: 216
+  robots_status: unreachable
+  tos_status: manual_only
+  checked: 2026-12-22
+  parser: scheme_page_v1
+  enabled: false
+  notes: "The TLS certificate chain could not be verified; never turn verification off. Newest figures shown are 2022-2023. Use as a pointer to scheme names, not for current values."
+
+- id: myscheme_manipur
+  name: "MyScheme Manipur"
+  module: schemes
+  url: "https://myschememanipur.mn.gov.in/"
+  format: js_rendered
+  schedule: null
+  cadence: null
+  stale_after_hours: null
+  robots_status: unclear
+  tos_status: manual_only
+  checked: 2026-12-22
+  parser: scheme_page_v1
+  enabled: false
+  notes: "/robots.txt returns the home page. Still describes MGNREGA. The national site myscheme.gov.in prohibits bots and scrapers without written permission."
+
+- id: social_welfare_schemes
+  name: "Department of Social Welfare, Manipur"
+  module: schemes
+  url: "https://socialwelfare.mn.gov.in/en/downloads/"
+  format: html
+  schedule: "0 5 * * 1"
+  cadence: weekly
+  stale_after_hours: 216
+  robots_status: unverified
+  tos_status: manual_only
+  checked: null
+  parser: scheme_page_v1
+  enabled: false
+  notes: "Application forms only. The same page links beneficiary lists; never fetch or store those."
+
+- id: obc_sc_schemes
+  name: "Department for OBC and SC, Manipur"
+  module: schemes
+  url: "https://manipurobcsc.mn.gov.in/centrally-sponsored-schemes/"
+  format: html
+  schedule: "0 5 * * 1"
+  cadence: weekly
+  stale_after_hours: 216
+  robots_status: unverified
+  tos_status: manual_only
+  checked: null
+  parser: scheme_page_v1
+  enabled: false
+  notes: "Scheme pages only. The site also publishes student lists; never fetch or store those."
+
+- id: tribal_affairs_schemes
+  name: "Directorate of Tribal Affairs and Hills, Manipur"
+  module: schemes
+  url: "https://dtahills.mn.gov.in/scholarship/"
+  format: html
+  schedule: "0 5 * * 1"
+  cadence: weekly
+  stale_after_hours: 216
+  robots_status: unverified
+  tos_status: manual_only
+  checked: null
+  parser: scheme_page_v1
+  enabled: false
+  notes: "Scholarship page only."
+
+- id: startup_manipur
+  name: "Startup Manipur, Planning Department"
+  module: schemes
+  url: "https://startupmanipur.in/"
+  format: html
+  schedule: "0 5 * * 1"
+  cadence: weekly
+  stale_after_hours: 216
+  robots_status: unverified
+  tos_status: manual_only
+  checked: null
+  parser: scheme_page_v1
+  enabled: false
+  notes: "Public scheme pages and guidelines only. Do not access application flows."
+
+- id: assembly_admin_reports
+  name: "Departmental Annual Administrative Reports, Manipur Legislative Assembly"
+  module: schemes
+  url: "https://assembly.mn.gov.in/administrative-reports"
+  format: pdf
+  schedule: "0 5 1 * *"
+  cadence: monthly
+  stale_after_hours: 840
+  robots_status: unverified
+  tos_status: manual_only
+  checked: null
+  parser: scheme_page_v1
+  enabled: false
+  notes: "Departments' 2025-26 reports. Link to the PDFs; do not mirror them."
