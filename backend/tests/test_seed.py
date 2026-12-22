@@ -1,5 +1,9 @@
+from datetime import date
+
+import pandas as pd
 from sqlalchemy import text
 
+from ingestion.loaders import schemes
 from ingestion.loaders.schemes import load_schemes, read_scheme_seed
 from ingestion.registry import load_registry
 
@@ -42,3 +46,20 @@ def test_reload_keeps_a_row_someone_verified(engine):
             text("SELECT benefits FROM core.schemes WHERE is_verified")
         ).scalar_one()
     assert kept == "checked"
+
+
+def test_seed_can_verify_and_remove_schemes(engine, monkeypatch):
+    registry = load_registry()
+    categories, rows = read_scheme_seed(registry)
+    with engine.begin() as conn:
+        load_schemes(conn, registry)
+        rows = [{**rows[0], "verified_on": pd.Timestamp("2026-12-22")}, *rows[2:]]
+        monkeypatch.setattr(schemes, "read_scheme_seed", lambda _: (categories, rows))
+        load_schemes(conn, registry)
+        found = conn.execute(
+            text("""
+                SELECT count(*), min(slug) FILTER (WHERE is_verified), max(last_verified)
+                FROM core.schemes
+            """)
+        ).one()
+    assert tuple(found) == (len(rows), rows[0]["slug"], date(2026, 12, 22))

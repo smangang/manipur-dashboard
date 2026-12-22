@@ -18,6 +18,8 @@ class RawDocument:
     content_type: str | None
     http_status: int | None
     is_fixture: bool = False
+    # Documents the page links to, such as advertisement PDFs, fetched in the same run.
+    attachments: tuple["RawDocument", ...] = ()
 
 
 @dataclass

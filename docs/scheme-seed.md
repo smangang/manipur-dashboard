@@ -15,11 +15,12 @@ How complete it is:
 
 The 18 rows with only a name are mostly Social Welfare schemes, where the department publishes an application form but no readable description.
 
-Two columns are handled differently from the rest:
+Three columns are handled differently from the rest:
 
-- `review_note` is not loaded into the database. It says what to check for that row, such as two official pages giving different amounts.
+- `review_note` says what to check for that row, such as two official pages giving different amounts. Readers see it on the scheme page.
+- `verified_on` is the date a person compared the row with its source. It marks the scheme verified.
 - `retrieved_on` becomes `fetched_at`. It is the date of the stored copy where that was known, and otherwise the date the page was read.
 
 The PRD asks for 11 categories without naming them, so the names in `scheme_categories.csv` are a proposal.
 
-Reloading the seed updates unverified rows and leaves verified ones alone.
+Reloading the seed updates rows, and deletes schemes that were removed from it. A row verified only in the database is left alone.

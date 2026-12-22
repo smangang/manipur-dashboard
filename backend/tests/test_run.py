@@ -65,7 +65,8 @@ def test_fixture_run_writes_document_and_run(engine, source):
     assert document["is_fixture"] and ingestion_run["is_fixture"]
     assert document["content_sha256"] == hashlib.sha256(FIXTURE.read_bytes()).hexdigest()
     assert Path(document["storage_path"]).read_bytes() == FIXTURE.read_bytes()
-    assert ingestion_run["status"] == "partial"
+    assert (ingestion_run["status"], ingestion_run["rows_written"]) == ("success", 0)
+    assert (document["parser_version"], document["row_count"]) == ("empSc_notices_v1", 2)
     assert ingestion_run["finished_at"] is not None
 
 
@@ -100,3 +101,9 @@ def test_http_error_keeps_the_snapshot_but_fails(engine, source, monkeypatch):
     assert run.run_source(source, engine) == "failed"
     assert one(engine, "SELECT http_status FROM raw.source_documents")["http_status"] == 503
     assert stale(engine)
+
+
+def test_source_without_a_parser_keeps_a_snapshot(engine, source):
+    assert run.main(["--source", "eseba_vacancies", "--fixture", str(FIXTURE)]) == 0
+    assert one(engine, "SELECT status FROM ops.ingestion_runs")["status"] == "partial"
+    assert one(engine, "SELECT row_count FROM raw.source_documents")["row_count"] is None

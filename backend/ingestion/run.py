@@ -19,7 +19,7 @@ def read_fixture(source: SourceConfig, path: Path) -> RawDocument:
     """A local file in place of the network. Its rows are marked is_fixture."""
     return RawDocument(
         source_id=source.id,
-        url=f"fixture:{path.name}",
+        url=str(source.url),  # The base for the page's relative links.
         fetched_at=datetime.now(UTC),
         body=path.read_bytes(),
         content_type=mimetypes.guess_type(path.name)[0],
@@ -28,7 +28,7 @@ def read_fixture(source: SourceConfig, path: Path) -> RawDocument:
     )
 
 
-def _record_document(engine: Engine, run_id: int, raw: RawDocument) -> int:
+def record_document(engine: Engine, run_id: int, raw: RawDocument) -> int:
     storage_path, sha256 = store_raw(raw)
     with engine.begin() as conn:
         return conn.execute(
@@ -59,7 +59,9 @@ def _process(
 ) -> tuple[str, int, str | None]:
     """Fetch, snapshot, parse, validate, load. Returns (status, rows_written, message)."""
     raw = read_fixture(source, fixture) if fixture else connector.fetch(source)
-    document_id = _record_document(engine, run_id, raw)
+    document_id = record_document(engine, run_id, raw)
+    for attachment in raw.attachments:
+        record_document(engine, run_id, attachment)
     if raw.http_status is not None and raw.http_status >= 400:
         return "failed", 0, f"HTTP {raw.http_status} from {raw.url}"
     try:
@@ -80,34 +82,36 @@ def _process(
     return "success", written, "; ".join(report.warnings) or None
 
 
-def run_source(source: SourceConfig, engine: Engine, fixture: Path | None = None) -> str:
-    """Run one source and record it in ops.ingestion_runs. Returns the final status."""
+def start_run(engine: Engine, source: SourceConfig, is_fixture: bool = False) -> int:
     with engine.begin() as conn:
-        run_id = conn.execute(
+        return conn.execute(
             text("""
                 INSERT INTO ops.ingestion_runs (source_id, started_at, is_fixture)
                 VALUES (:source_id, now(), :is_fixture) RETURNING id
             """),
-            {"source_id": source.id, "is_fixture": fixture is not None},
+            {"source_id": source.id, "is_fixture": is_fixture},
         ).scalar_one()
 
-    try:
-        status, written, message = _process(
-            engine, run_id, source, get_connector(source.id), fixture
-        )
-    except Exception as exc:  # Every failure must reach ops.ingestion_runs.error.
-        status, written, message = "failed", 0, f"{type(exc).__name__}: {exc}"
 
+def finish_run(
+    engine: Engine,
+    run_id: int,
+    source: SourceConfig,
+    status: str,
+    written: int,
+    message: str | None,
+) -> None:
+    """Record the outcome. Only a successful live run makes a source fresh."""
     with engine.begin() as conn:
-        conn.execute(
+        is_fixture = conn.execute(
             text("""
                 UPDATE ops.ingestion_runs
                 SET finished_at = now(), status = :status, rows_written = :rows, error = :error
-                WHERE id = :id
+                WHERE id = :id RETURNING is_fixture
             """),
             {"status": status, "rows": written, "error": message, "id": run_id},
-        )
-        if status == "success" and fixture is None:
+        ).scalar_one()
+        if status == "success" and not is_fixture:
             conn.execute(
                 text("""
                     UPDATE ops.data_freshness SET last_success_at = now()
@@ -116,6 +120,18 @@ def run_source(source: SourceConfig, engine: Engine, fixture: Path | None = None
                 {"source_id": source.id},
             )
     print(f"{source.id}: {status}, {written} rows" + (f" ({message})" if message else ""))
+
+
+def run_source(source: SourceConfig, engine: Engine, fixture: Path | None = None) -> str:
+    """Run one source and record it in ops.ingestion_runs. Returns the final status."""
+    run_id = start_run(engine, source, is_fixture=fixture is not None)
+    try:
+        status, written, message = _process(
+            engine, run_id, source, get_connector(source.id), fixture
+        )
+    except Exception as exc:  # Every failure must reach ops.ingestion_runs.error.
+        status, written, message = "failed", 0, f"{type(exc).__name__}: {exc}"
+    finish_run(engine, run_id, source, status, written, message)
     return status
 
 
