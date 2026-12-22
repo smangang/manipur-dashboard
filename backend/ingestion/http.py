@@ -15,6 +15,8 @@ from ingestion.registry import SourceConfig
 
 MAX_REDIRECTS = 5
 MAX_ATTACHMENTS = 40
+MAX_PAGES = 2000
+RETRY_WAITS = (30, 120)  # Seconds to back off when a site is briefly unavailable.
 
 
 class FetchNotAllowed(Exception):
@@ -125,6 +127,45 @@ def fetch_url(source: SourceConfig, url: str, client: PoliteClient) -> RawDocume
     if urlsplit(url).netloc != urlsplit(str(source.url)).netloc:
         raise FetchNotAllowed(f"{url} is not on the host cleared for {source.id}")
     return _document(source, client.get(url))
+
+
+def _fetch_page(
+    source: SourceConfig, url: str, client: PoliteClient, sleep: Callable[[float], None]
+) -> RawDocument:
+    """One page of a long table. A brief outage must not waste the pages already read."""
+    for wait in (*RETRY_WAITS, None):
+        try:
+            page = fetch_url(source, url, client)
+            if page.http_status == 200:
+                return page
+            problem = f"HTTP {page.http_status}"
+            retry = page.http_status in (429, 500, 502, 503, 504)
+        except httpx.TransportError as exc:
+            problem, retry = type(exc).__name__, True
+        if wait is None or not retry:
+            raise httpx.HTTPError(f"{problem} from {url}")
+        sleep(wait)
+    raise AssertionError("unreachable")
+
+
+def fetch_paged(
+    source: SourceConfig,
+    page_url: Callable[[int], str],
+    page_count: Callable[[RawDocument], int],
+    is_last: Callable[[RawDocument], bool] = lambda _: False,
+    client: PoliteClient | None = None,
+    sleep: Callable[[float], None] = time.sleep,
+) -> RawDocument:
+    """Fetch a table page by page: the first page, with the others as its attachments."""
+    require_enabled(source)
+    with client or PoliteClient() as http:
+        pages = [_fetch_page(source, page_url(1), http, sleep)]
+        count = page_count(pages[0])
+        if count > MAX_PAGES:
+            raise ValueError(f"{count} pages; expected at most {MAX_PAGES}")
+        while len(pages) < count and not is_last(pages[-1]):
+            pages.append(_fetch_page(source, page_url(len(pages) + 1), http, sleep))
+    return replace(pages[0], attachments=tuple(pages[1:]))
 
 
 def fetch_source(
