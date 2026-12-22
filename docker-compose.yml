@@ -1,0 +1,64 @@
+# docker compose up --build
+# Ports are bound to localhost. A public deployment puts a reverse proxy in front.
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  image: manipur-portal-backend
+  env_file: .env
+  volumes:
+    - raw:/data/raw
+
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: portal
+      POSTGRES_PASSWORD: portal
+      POSTGRES_DB: portal
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U portal"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  cache:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # Runs once per start: applies migrations and loads the seed data.
+  migrate:
+    <<: *backend
+    command: ["sh", "-c", "alembic upgrade head && python -m ingestion.seed"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: *backend
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      cache: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/api/v1/health', timeout=8)"]
+      interval: 10s
+      timeout: 10s
+      retries: 6
+
+  frontend:
+    build: ./frontend
+    env_file: .env
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  db:
+  raw:
